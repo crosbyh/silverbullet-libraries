@@ -3,12 +3,12 @@ name: Library/crosbyh/Example
 tags: meta/library
 description: A starting point for new libraries, with one setting, one command, one slash command and a style.
 ---
-A template library from [crosbyh/silverbullet-libraries](https://github.com/crosbyh/silverbullet-libraries). To start a new library, copy this page to another name under `Library/crosbyh/`, set `name` in the frontmatter to the new page name, and replace everything below.
+A template library from [crosbyh/silverbullet-libraries](https://github.com/crosbyh/silverbullet-libraries). It isn't published: to start a new library, paste this into a new page at `Library/crosbyh/<Name>` in your space, set `name` in the frontmatter to that page name, and replace everything below.
 
 # Installation
 Run `Library: Install` and paste this URI:
 
-    github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Example.md
+    github:crosbyh/silverbullet-libraries@main/Library/crosbyh/<Name>.md
 
 # Usage
 * **Example: Say Hello** (command): shows a greeting.

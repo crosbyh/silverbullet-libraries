@@ -12,10 +12,3 @@ author: Crosby Hayton
 description: Shows the current page's path as clickable breadcrumbs at the top of every page.
 uri: github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Breadcrumbs.md
 ```
-
-```#meta/library/remote
-name: Example
-author: Crosby Hayton
-description: A starting point for new libraries, with one setting, one command, one slash command and a style.
-uri: github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Example.md
-```

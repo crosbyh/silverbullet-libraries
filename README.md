@@ -25,7 +25,6 @@ The libraries then appear under **Available**. Click **Install** on the ones you
 | Library | Description | Install URI |
 | --- | --- | --- |
 | [Breadcrumbs](Library/crosbyh/Breadcrumbs.md) | Shows the current page's path as clickable breadcrumbs at the top of every page. | `github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Breadcrumbs.md` |
-| [Example](Library/crosbyh/Example.md) | A starting point for new libraries, with one setting, one command, one slash command and a style. | `github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Example.md` |
 <!-- libraries:end -->
 
 ## Add a library
@@ -38,6 +37,7 @@ This section is for maintaining the repo. Agents follow [AGENTS.md](AGENTS.md) i
 Library/crosbyh/<Name>.md        a library page (tagged meta/library)
 Library/crosbyh/<Name>/...       extra files that a library lists under `files`
 Library/Repository/crosbyh.md    the repository page (generated: don't edit it)
+templates/Example.md             a starting point for new libraries (not published)
 repository.json                  repo, branch, namespace and author for the generator
 scripts/libraries.py             `check` and `build`
 ```
@@ -57,7 +57,7 @@ You write and test a library in your own SilverBullet space, then publish it her
 
 ### Create and publish a library
 
-1. In your space, create a page at `Library/crosbyh/<Name>`. `Example` is a template you can copy. Start it with:
+1. In your space, create a page at `Library/crosbyh/<Name>`. [`templates/Example.md`](templates/Example.md) is a template you can paste in. Start it with:
    ```yaml
    ---
    name: Library/crosbyh/<Name>   # must equal the page name; it decides where the library installs
