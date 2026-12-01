@@ -48,3 +48,17 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
 - Keep the repo-local commit identity that's already configured.
 - Push over SSH (`git@github.com:crosbyh/silverbullet-libraries.git`). The maintainer's `gh` token has no `workflow` scope, so GitHub refuses HTTPS pushes that touch `.github/workflows/`.
 - `Share: Page` and CI both commit to `main`, so start every change with `git pull --rebase`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on crosbyh/silverbullet-libraries, managed with `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
