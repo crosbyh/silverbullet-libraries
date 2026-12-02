@@ -38,13 +38,14 @@ Library/crosbyh/<Name>.md        a library page (tagged meta/library)
 Library/crosbyh/<Name>/...       extra files that a library lists under `files`
 Library/Repository/crosbyh.md    the repository page (generated: don't edit it)
 templates/Example.md             a starting point for new libraries (not published)
+tests/<Name>.lua                 a library's test script, which agents run against your space (CI doesn't)
 repository.json                  repo, branch, namespace and author for the generator
 scripts/libraries.py             `check` and `build`
 ```
 
 Repo paths match space paths. The page `Library/crosbyh/Breadcrumbs` is stored as `Library/crosbyh/Breadcrumbs.md` and installs to the same page in other spaces.
 
-You write and test a library in your own SilverBullet space, then publish it here with `Share: Page`. **Edit library pages in the space, not in the repo:** the next `Share: Page` replaces the repo copy with the space's version. Everything else lives in git: this README, the scripts, CI, and any files a library ships.
+You write and test a library in your own SilverBullet space, then publish it here with `Share: Page`. **Edit library pages in the space, not in the repo:** the next `Share: Page` replaces the repo copy with the space's version. Everything else lives in git: this README, the scripts, test scripts, CI, and any files a library ships.
 
 ### One-time setup in your space
 

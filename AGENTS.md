@@ -6,7 +6,7 @@ This repo distributes SilverBullet 3 libraries. `README.md` covers the human wor
 
 - **Library pages:** the source is the copy in the maintainer's SilverBullet space, at `Library/crosbyh/<Name>`. That copy carries `share.uri` and `share.mode: push`. The repo copy is a publish of it, byte-for-byte what `share.prepare` returns. Change libraries in the space, then republish. The next `Share: Page` overwrites any change made only in the repo.
 - **Generated files:** `python3 scripts/libraries.py build` generates `Library/Repository/crosbyh.md` and the README table between the `libraries:` markers. To change them, change the library frontmatter or `repository.json`, then build.
-- **Everything else** lives only in git: README prose, scripts, CI, and files listed under `files`.
+- **Everything else** lives only in git: README prose, scripts, test scripts, CI, and files listed under `files`.
 
 ## Changing or adding a library
 
@@ -21,9 +21,11 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
      mode: push
    ```
 
+   For any behaviour you add or change, add or update the library's test script in git. See [Test scripts](#test-scripts).
 3. Verify until all of these are clean:
    - the `write`/`edit` result reports a reload without errors
    - `space.lint("Library/crosbyh/<Name>")` returns `[]`
+   - the library's test script, `tests/<Name>.lua`, returns its pass value
    - a `screenshot` of a page that uses the library shows it working
 
    Take screenshots one at a time. The runtime is shared, so parallel screenshots race each other.
@@ -31,6 +33,23 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
    - Write `share.prepare(name, space.readPage(name)).outgoing` to `Library/crosbyh/<Name>.md`.
    - Check that `crypto.sha256` of that text in the runtime equals `sha256sum` of the file.
 5. Run `git pull --rebase`, `python3 scripts/libraries.py build`, then `python3 scripts/libraries.py check`. Commit and push once `check` reports zero errors.
+
+## Test scripts
+
+A test script checks one library's behaviour by running in the maintainer's space. Every library with testable behaviour gets one.
+
+- **Where:** `tests/<Name>.lua`, where `<Name>` is the library's page name below `Library/crosbyh/`. For example, `tests/Breadcrumbs.lua` tests `Library/crosbyh/Breadcrumbs`. Test scripts live only in git. They aren't published or installed.
+- **Read-only:** a test script calls the library's public functions in its `crosbyh<Name>` table and reads what the library registered, such as its config keys, commands or tags. It never writes pages, changes configuration or calls external services, so running one leaves the space as it was.
+- **Format:** copy the helpers from `tests/Breadcrumbs.lua`. Each script is sent on its own, so each one carries its own copy.
+  - Start with an expectation that the library's table is loaded, so a library that didn't load fails with a clear message.
+  - Each `expect` call states one expectation as a sentence about the behaviour, then the actual value, then the expected value.
+  - Write expected values out as literals, like `{"Journal", "Journal/Daily"}`. Don't compute them the way the library does. The exception is a setting the user can change: read it with `config.get` and build the literal around it, as the home-link check in `tests/Breadcrumbs.lua` does.
+  - End with the pass value, `return "<Name>: " .. passed .. " expectations pass"`.
+- **Run:** send the file's contents, unchanged, as the `code` of the `lua` tool with `space: "Crosmos"`. It tests the library code loaded in the space, which is the dev copy, so run it after your change is in the space.
+  - **Pass:** the result is the pass value, for example `{"result":"Breadcrumbs: 5 expectations pass"}`.
+  - **Failure:** an error names the broken expectation, for example `Lua error: Assertion failed: a nested page name gives one prefix per level, in order: got {…}, expected {…}`. The tool adds an "As an expression it failed with" line, which you can ignore.
+  - Any other Lua error also counts as a failure, either in the test script or in the library.
+- **Not in CI:** CI has no SilverBullet runtime, so a test script runs only when an agent sends it.
 
 ## SilverBullet 3 rules that break older code
 
