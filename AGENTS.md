@@ -12,8 +12,8 @@ This repo distributes SilverBullet 3 libraries. `README.md` covers the human wor
 
 You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`, `edit`, `read` and `screenshot` tools. Space Lua can't be tested anywhere else, so without that runtime, report it and stop.
 
-1. Load the space's `Space Lua` skill with the `help` tool. Before using any API, look it up with `spacelua.describe` or on docs.silverbullet.md.
-2. Write the page in the space at `Library/crosbyh/<Name>`. A new page gets this frontmatter, the same as `Share: Page` would write:
+1. Load the space's `Space Lua` skill with the `help` tool. Before using any API, look it up with `spacelua.describe`. For SilverBullet's documentation or its own CSS, read its source at the server's version, which `system.getVersion()` starts with: `gh api "repos/silverbulletmd/silverbullet/contents/<path>?ref=<version>" -H "Accept: application/vnd.github.raw"`. Documentation is under `docs/`, such as `docs/Reference/Theming/Selectors/Data.md` (the selectors SilverBullet keeps stable), and styles are under `client/styles/`. docs.silverbullet.md renders in the browser, so fetching it returns an empty page.
+2. Write the page in the space at `Library/crosbyh/<Name>`. A new page gets this frontmatter, which sets it up to publish here:
 
    ```yaml
    share:
@@ -26,10 +26,11 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
    - the `write`/`edit` result reports a reload without errors
    - `space.lint("Library/crosbyh/<Name>")` returns `[]`
    - the library's test script, `tests/<Name>.lua`, returns its pass value
-   - a `screenshot` of a page that uses the library shows it working
+   - a `screenshot` of a page that uses the library shows it working. For a change to how pages look, follow `docs/agents/visual-checks.md`.
 
    Take screenshots one at a time. The runtime is shared, so parallel screenshots race each other.
 4. Publish to the repo:
+   - Check that `share.prepare(name, space.readPage(name)).mode` is `"push"`. `"pull"` means the Library Manager reinstalled the page over the dev copy: stop and tell the maintainer.
    - Write `share.prepare(name, space.readPage(name)).outgoing` to `Library/crosbyh/<Name>.md`.
    - Check that `crypto.sha256` of that text in the runtime equals `sha256sum` of the file.
 5. Run `git pull --rebase`, `python3 scripts/libraries.py build`, then `python3 scripts/libraries.py check`. Commit and push once `check` reports zero errors.
@@ -40,11 +41,7 @@ A test script checks one library's behaviour by running in the maintainer's spac
 
 - **Where:** `tests/<Name>.lua`, where `<Name>` is the library's page name below `Library/crosbyh/`. For example, `tests/Breadcrumbs.lua` tests `Library/crosbyh/Breadcrumbs`. Test scripts live only in git. They aren't published or installed.
 - **Read-only:** a test script calls the library's public functions in its `crosbyh<Name>` table and reads what the library registered, such as its config keys, commands or tags. It never writes pages, changes configuration or calls external services, so running one leaves the space as it was.
-- **Format:** copy the helpers from `tests/Breadcrumbs.lua`. Each script is sent on its own, so each one carries its own copy.
-  - Start with an expectation that the library's table is loaded, so a library that didn't load fails with a clear message.
-  - Each `expect` call states one expectation as a sentence about the behaviour, then the actual value, then the expected value.
-  - Write expected values out as literals, like `{"Journal", "Journal/Daily"}`. Don't compute them the way the library does. The exception is a setting the user can change: read it with `config.get` and build the literal around it, as the home-link check in `tests/Breadcrumbs.lua` does.
-  - End with the pass value, `return "<Name>: " .. passed .. " expectations pass"`.
+- **Format:** copy `tests/Breadcrumbs.lua`, helpers included. Each script is sent on its own, so each one carries its own copy. Review checks test scripts against the rules in `CODING_STANDARDS.md`.
 - **Run:** send the file's contents, unchanged, as the `code` of the `lua` tool with `space: "Crosmos"`. It tests the library code loaded in the space, which is the dev copy, so run it after your change is in the space.
   - **Pass:** the result is the pass value, for example `{"result":"Breadcrumbs: 5 expectations pass"}`.
   - **Failure:** an error names the broken expectation, for example `Lua error: Assertion failed: a nested page name gives one prefix per level, in order: got {…}, expected {…}`. The tool adds an "As an expression it failed with" line, which you can ignore.
@@ -56,11 +53,12 @@ A test script checks one library's behaviour by running in the maintainer's spac
 - `space-lua` and `space-style` blocks run only on pages under `Library/`.
 - A block that calls `config.define`, `config.set` or `tag.define` needs a `-- boot: true` line.
 - Content above or below every page is a `view.define` with `dock = "page-top"` or `"page-bottom"`. The v2 `hooks:renderTopWidgets` and `hooks:renderBottomWidgets` events are deprecated.
-- Prefix everything a library adds with the namespace:
+- Prefix what a library adds with the namespace:
   - global table: `crosbyh<Name>`
   - config key: `crosbyh.<name>`
   - view name: `crosbyh.<name>`
-  - CSS class: `crosbyh-<name>`
+  - CSS class or variable: `crosbyh-<feature>`, such as `crosbyh-wide` and `--crosbyh-wide-width`
+- Names people type, such as tags and slash commands, come from the spec and go unprefixed: `#wide`, `/tc`.
 
 ## Git
 

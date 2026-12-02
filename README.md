@@ -71,7 +71,7 @@ You write and test a library in your own SilverBullet space, then publish it her
    Optional keys: `files`, `requires`, `website` and `author` (defaults to the author in `repository.json`).
 2. Write the library on that page. It runs as you type because it's under `Library/`. Some rules:
    - Any `space-lua` block that calls `config.define`, `config.set` or `tag.define` needs a `-- boot: true` line.
-   - Name everything the library adds after it: a global table `crosbyh<Name>`, config keys `crosbyh.<name>`, CSS classes `crosbyh-<name>`.
+   - Name what the library adds after it: a global table `crosbyh<Name>`, config keys `crosbyh.<name>`, CSS classes and variables `crosbyh-<feature>`. Names people type, such as tags (`#wide`) and slash commands (`/tc`), go unprefixed.
    - Check the page with **Workbench → Maintenance** or `space.lint("Library/crosbyh/<Name>")`.
 3. Run `Share: Page` and choose **Github file**. Enter `crosbyh/silverbullet-libraries` as the repo and `main` as the branch. Keep the default file path, `Library/crosbyh/<Name>.md`. Then enter a commit message.
 4. CI regenerates the repository page and the table above, commits them, and runs the checks. The library is now installable.
