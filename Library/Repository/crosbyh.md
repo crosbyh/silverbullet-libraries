@@ -12,3 +12,10 @@ author: Crosby Hayton
 description: Shows the current page's path as clickable breadcrumbs at the top of every page.
 uri: github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Breadcrumbs.md
 ```
+
+```#meta/library/remote
+name: Timecode
+author: Crosby Hayton
+description: Adds a /tc slash command that inserts the current time as a bold label, for logging when things happen.
+uri: github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Timecode.md
+```
