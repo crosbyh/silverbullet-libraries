@@ -19,3 +19,10 @@ author: Crosby Hayton
 description: Adds a /tc slash command that inserts the current time as a bold label, for logging when things happen.
 uri: github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Timecode.md
 ```
+
+```#meta/library/remote
+name: Wide Pages
+author: Crosby Hayton
+description: 'Gives pages tagged #wide a wider text column, with tables at their natural width.'
+uri: github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Wide%20Pages.md
+```
