@@ -36,6 +36,9 @@ _Avoid_: original, master copy
 Send a dev copy to the repo, replacing the repo's copy of that library.
 _Avoid_: share, deploy, release
 
+**Publish text**:
+What a publish of a dev copy sends: the page as `Share: Page` would push it, which becomes the repo's copy byte for byte.
+
 **Port**:
 A library rewritten from a SilverBullet v2 customization.
 

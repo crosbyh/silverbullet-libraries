@@ -45,9 +45,9 @@ tests/<Name>.lua                 a library's test script, which agents run again
 tests/helpers.lua                helpers sent ahead of every test script
 repository.json                  repo, branch, namespace and author for the generator
 scripts/libraries.py             `check` and `build`
-scripts/space.py                 `test`: runs the test scripts against your space (needs SB_URL and a token)
+scripts/space.py                 `test` and `publish`: run the test scripts against your space, and publish a dev copy (need SB_URL and a token)
 scripts/test_libraries.py        pytest tests for `check`, which CI runs
-scripts/test_space.py            pytest tests for how `test` reads the space's responses, which CI runs
+scripts/test_space.py            pytest tests for `test` and `publish`, which CI runs
 ```
 
 Repo paths match space paths. The page `Library/crosbyh/Breadcrumbs` is stored as `Library/crosbyh/Breadcrumbs.md` and installs to the same page in other spaces.

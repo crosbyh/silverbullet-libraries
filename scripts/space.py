@@ -3,6 +3,7 @@
 
     python3 scripts/space.py test                 # run every test script
     python3 scripts/space.py test "Wide Pages"    # run the named ones
+    python3 scripts/space.py publish "Wide Pages" # publish a library's dev copy
 
 Each test script, tests/<Name>.lua, is sent unchanged to the space's Runtime
 API, after the shared helpers in tests/helpers.lua, and runs there. <Name> is
@@ -10,11 +11,17 @@ the library's page name below Library/<namespace>/, such as Fonts/IosevkaTerm.
 It prints each pass value or failure, and exits 1 if any test script fails, 2
 if it can't start.
 
+`publish` writes Library/<namespace>/<Name>.md from the dev copy's publish
+text, what a publish of it from the space sends, byte for byte, and checks its
+sha256 against the space's. It exits 1 when it writes nothing because of the
+space: the dev copy isn't in push mode, isn't there, or the sha256s differ.
+
 The space comes from the environment: SB_URL is its URL, path included (such
 as https://notes.example.com/myspace), and SB_TOKEN an API token for it.
 Without SB_TOKEN, the token is the password for SB_URL's host in ~/.netrc.
 """
 
+import hashlib
 import html
 import http.client
 import json
@@ -32,6 +39,22 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 HELPERS = TESTS / "helpers.lua"
+NAMESPACE = json.loads((ROOT / "repository.json").read_text())["namespace"]
+# Lua that returns what a publish of the dev copy `name` would send
+PREPARE = """
+local name = {name}
+if not space.pageExists(name) then
+  error("there's no page " .. name .. " in the space")
+end
+local text = space.readPage(name)
+local settings = index.extractFrontmatter(text).frontmatter.share
+if type(settings) ~= "table" or not settings.uri then
+  error(name .. " has no share.uri, so it isn't a dev copy. Stop and tell the maintainer.")
+end
+local prepared = share.prepare(name, text)
+return {{mode = prepared.mode, outgoing = prepared.outgoing,
+  sha256 = crypto.sha256(prepared.outgoing)}}
+"""
 HTML_TITLE = re.compile(r"<title>(.*?)</title>", re.I | re.S)
 # Seconds to wait for a response. The server gives a script 30 by default,
 # after waiting up to 5 for its index to catch up.
@@ -48,8 +71,34 @@ class Space(NamedTuple):
     token: str
 
 
+class Prepared(NamedTuple):
+    """What a publish of a dev copy sends, as the space returned it."""
+
+    mode: str
+    outgoing: str
+    sha256: str
+
+    @classmethod
+    def from_result(cls, result):
+        """The Prepared in a Runtime API result, else SpaceError naming what came back."""
+        if isinstance(result, dict) and all(isinstance(result.get(f), str) for f in cls._fields):
+            return cls(**{f: result[f] for f in cls._fields})
+        raise SpaceError(
+            f"the space returned {json.dumps(result)[:300]}, "
+            "not a dev copy's mode, publish text and sha256"
+        )
+
+
 class CantStart(Exception):
     pass
+
+
+class Refused(Exception):
+    """A publish that would be wrong, so nothing was written."""
+
+
+class SpaceError(Exception):
+    """The space gave no result: the server's message, or why there was no response."""
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -64,19 +113,27 @@ OPENER = urllib.request.build_opener(NoRedirects)
 
 def outcome(status, body):
     """The Outcome of a test script, from the Runtime API's response to it."""
+    try:
+        result = lua_result(status, body)
+    except SpaceError as e:
+        return Outcome(False, str(e))
+    if isinstance(result, str):
+        return Outcome(True, result)
+    return Outcome(False, f"returned {json.dumps(result)}, not a pass value")
+
+
+def lua_result(status, body):
+    """The `result` of a Runtime API response, else SpaceError with the server's message."""
     response = json_object(body)
     if status == 200 and "result" in response:
-        result = response["result"]
-        if isinstance(result, str):
-            return Outcome(True, result)
-        return Outcome(False, f"returned {json.dumps(result)}, not a pass value")
+        return response["result"]
     error = response.get("error")
     if not isinstance(error, str) or not error:
         error = server_message(status, body)
     elif response.get("code") == "script_error":
         # The Lua threw: a failed assert, or any other Lua error
-        return Outcome(False, error)
-    return Outcome(False, f"HTTP {status}: {error}" if error else f"HTTP {status}")
+        raise SpaceError(error)
+    raise SpaceError(f"HTTP {status}: {error}" if error else f"HTTP {status}")
 
 
 def json_object(body):
@@ -127,8 +184,8 @@ def space_from_environment():
     return Space(url, entry[2])
 
 
-def run_script(space, code):
-    """The Outcome of running `code`, the helpers and a test script as bytes, in the space."""
+def post_lua(space, code):
+    """(status, body) of the Runtime API's response to running `code`, bytes of Lua."""
     request = urllib.request.Request(
         f"{space.url}/.runtime/lua_script",
         data=code,
@@ -145,11 +202,71 @@ def run_script(space, code):
             status, body = response.status, response.read()
     except urllib.error.HTTPError as e:
         if 300 <= e.code < 400:
-            return Outcome(False, f"HTTP {e.code}: redirected to {e.headers.get('Location')}")
+            raise SpaceError(f"HTTP {e.code}: redirected to {e.headers.get('Location')}")
         status, body = e.code, e.read()
     except (OSError, http.client.HTTPException) as e:
-        return Outcome(False, f"no response from {space.url}: {getattr(e, 'reason', e)}")
-    return outcome(status, body.decode("utf-8", "replace"))
+        raise SpaceError(f"no response from {space.url}: {getattr(e, 'reason', e)}")
+    return status, body.decode("utf-8", "replace")
+
+
+def run_script(space, code):
+    """The Outcome of running `code`, the helpers and a test script as bytes, in the space."""
+    try:
+        return outcome(*post_lua(space, code))
+    except SpaceError as e:
+        return Outcome(False, str(e))
+
+
+def write_published(root, page, prepared):
+    """What publishing `page` did: wrote its repo copy, under `root`, from the
+    Prepared publish text, or left it unchanged. Raises Refused, writing
+    nothing, when the dev copy isn't in push mode or the sha256s differ."""
+    if prepared.mode != "push":
+        raise Refused(
+            f"{page} is in {prepared.mode} mode in the space, so the Library Manager "
+            "installed it over the dev copy. Wrote nothing: stop and tell the maintainer."
+        )
+    data = prepared.outgoing.encode("utf-8")
+    sha256 = hashlib.sha256(data).hexdigest()
+    if sha256 != prepared.sha256:
+        raise Refused(
+            f"the publish text's sha256 here is {sha256}, but the space's is "
+            f"{prepared.sha256}. Wrote nothing."
+        )
+    repo_path = f"{page}.md"
+    file = root / repo_path
+    if file.is_file() and file.read_bytes() == data:
+        return f"{repo_path} is unchanged: sha256 {sha256} matches the dev copy"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_bytes(data)
+    return f"wrote {repo_path}: sha256 {sha256} matches the dev copy"
+
+
+def lua_string(text):
+    """`text` as a Lua string literal."""
+    escaped = text.replace("\\", "\\\\").replace('"', '\\"')
+    return '"' + escaped.replace("\n", "\\n").replace("\r", "\\r") + '"'
+
+
+def publish(names):
+    if len(names) != 1:
+        raise CantStart('name one library to publish, such as "Wide Pages"')
+    name = names[0]
+    if name.startswith("Library/") or name.endswith(".md") or ".." in name.split("/"):
+        raise CantStart(
+            f"give the library's page name below Library/{NAMESPACE}/, without .md, "
+            'such as "Wide Pages" or Fonts/IosevkaTerm'
+        )
+    page = f"Library/{NAMESPACE}/{name}"
+    space = space_from_environment()
+    try:
+        code = PREPARE.format(name=lua_string(page)).encode("utf-8")
+        prepared = Prepared.from_result(lua_result(*post_lua(space, code)))
+        print(write_published(ROOT, page, prepared))
+    except (SpaceError, Refused) as e:
+        print(f"error: {e}")
+        return 1
+    return 0
 
 
 def find_test_scripts(names):
@@ -187,7 +304,7 @@ def run_tests(names):
 
 
 if __name__ == "__main__":
-    commands = {"test": run_tests}
+    commands = {"test": run_tests, "publish": publish}
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         print(__doc__.strip())
         sys.exit(2)

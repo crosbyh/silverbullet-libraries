@@ -1,16 +1,18 @@
-"""Tests for turning Runtime API responses into test-script passes and failures.
+"""Tests for scripts/space.py, with no server.
 
     python3 -m pytest scripts
 
-The responses are the ones SilverBullet 3.0.1 sends, written out, so no
-server is needed.
+The Runtime API responses are the ones SilverBullet 3.0.1 sends, written
+out. The publish tests hand over what the space returns for a dev copy:
+its `share.mode`, its publish text and that text's sha256.
 """
 
 import json
+import os
 
 import pytest
 
-from space import outcome
+from space import Prepared, Refused, SpaceError, outcome, write_published
 
 
 def test_a_pass_value_is_a_pass_showing_it():
@@ -91,3 +93,74 @@ def test_a_script_that_returns_no_pass_value_is_a_failure():
 
     assert not result.passed
     assert result.message == "returned null, not a pass value"
+
+
+PAGE = "Library/example/Wide Pages"
+PUBLISH_TEXT = (
+    "---\nname: Library/example/Wide Pages\ntags: meta/library\n---\n"
+    "Gives pages tagged #wide a wider column, café-style.  \n"
+)
+PUBLISH_SHA256 = "131b508cf2ebd4ad46452e4e89b0a463662650ecd66fb3f3c432364c46444f8a"
+
+
+def prepared(mode="push", text=PUBLISH_TEXT, sha256=PUBLISH_SHA256):
+    return Prepared.from_result({"mode": mode, "outgoing": text, "sha256": sha256})
+
+
+def test_a_result_without_the_publish_text_is_an_error_naming_what_came_back():
+    with pytest.raises(SpaceError) as error:
+        Prepared.from_result({"mode": "push", "sha256": PUBLISH_SHA256})
+
+    assert str(error.value) == (
+        f'the space returned {{"mode": "push", "sha256": "{PUBLISH_SHA256}"}}, '
+        "not a dev copy's mode, publish text and sha256"
+    )
+
+
+def test_a_push_mode_dev_copy_is_written_byte_for_byte_reporting_its_sha256(tmp_path):
+    message = write_published(tmp_path, PAGE, prepared())
+
+    assert (tmp_path / "Library/example/Wide Pages.md").read_bytes() == PUBLISH_TEXT.encode()
+    assert message == f"wrote Library/example/Wide Pages.md: sha256 {PUBLISH_SHA256} matches the dev copy"
+
+
+def test_an_unchanged_library_leaves_its_repo_copy_untouched(tmp_path):
+    copy = tmp_path / "Library/example/Wide Pages.md"
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(PUBLISH_TEXT.encode())
+    os.utime(copy, (1_000_000_000, 1_000_000_000))
+
+    message = write_published(tmp_path, PAGE, prepared())
+
+    assert copy.stat().st_mtime == 1_000_000_000
+    assert message == (
+        f"Library/example/Wide Pages.md is unchanged: sha256 {PUBLISH_SHA256} matches the dev copy"
+    )
+
+
+def test_a_pull_mode_dev_copy_is_refused_writing_nothing(tmp_path):
+    copy = tmp_path / "Library/example/Wide Pages.md"
+    copy.parent.mkdir(parents=True)
+    copy.write_text("The repo copy as it was.\n")
+
+    with pytest.raises(Refused) as refusal:
+        write_published(tmp_path, PAGE, prepared(mode="pull", text="The installed page.\n"))
+
+    assert copy.read_text() == "The repo copy as it was.\n"
+    assert str(refusal.value) == (
+        "Library/example/Wide Pages is in pull mode in the space, so the Library "
+        "Manager installed it over the dev copy. Wrote nothing: stop and tell the maintainer."
+    )
+
+
+def test_publish_text_that_doesnt_match_the_spaces_sha256_is_refused_writing_nothing(tmp_path):
+    wrong = "0" * 64
+
+    with pytest.raises(Refused) as refusal:
+        write_published(tmp_path, PAGE, prepared(sha256=wrong))
+
+    assert not (tmp_path / "Library/example/Wide Pages.md").exists()
+    assert str(refusal.value) == (
+        f"the publish text's sha256 here is {PUBLISH_SHA256}, but the space's is "
+        f"{wrong}. Wrote nothing."
+    )

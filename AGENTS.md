@@ -31,15 +31,16 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
    - a `screenshot` of a page that uses the library shows it working. For a change to how pages look, follow `docs/agents/visual-checks.md`.
 
    Take screenshots one at a time. The runtime is shared, so parallel screenshots race each other.
-4. Publish to the repo:
-   - Check that `share.prepare(name, space.readPage(name)).mode` is `"push"`. `"pull"` means the Library Manager reinstalled the page over the dev copy: stop and tell the maintainer.
-   - Write `share.prepare(name, space.readPage(name)).outgoing` to `Library/crosbyh/<Name>.md`.
-   - Check that `crypto.sha256` of that text in the runtime equals `sha256sum` of the file.
+4. Publish to the repo with `python3 scripts/space.py publish "<Name>"`, such as `publish "Wide Pages"` or `publish Fonts/IosevkaTerm`. It writes `Library/crosbyh/<Name>.md` from the dev copy's publish text, `share.prepare(name, space.readPage(name)).outgoing`, byte for byte, and checks its sha256 against the runtime's. It needs `SB_URL` and a token, as `space.py test` does: see [Test scripts](#test-scripts).
+   - **Pull mode:** it refuses, writing nothing, when the dev copy is in pull mode. That means the Library Manager installed the page over the dev copy: stop and tell the maintainer.
+   - **Other errors:** when the page isn't in the space, has no `share.uri`, or the sha256s differ, it writes nothing and exits 1. Its message says which.
+   - **Library files:** it publishes only the page. Files that aren't pages are already in git, and step 2 says how to put them into the space.
+   - **Without a token:** check that `share.prepare(name, space.readPage(name)).mode` is `"push"`. Write its `.outgoing` to `Library/crosbyh/<Name>.md`, then check that `crypto.sha256` of that text in the runtime equals `sha256sum` of the file.
 5. Run `git pull --rebase`, `python3 scripts/libraries.py build`, then `python3 scripts/libraries.py check`. Commit and push once `check` reports zero errors.
 
 ## Changing the scripts
 
-`scripts/test_libraries.py` is the pytest suite for the repo check. Each test builds a small repo of its own and runs the check on it. `scripts/test_space.py` covers how `scripts/space.py` turns Runtime API responses into passes and failures, without a server. After changing a script, run `python3 -m pytest scripts`. Where pytest isn't installed, run `uv run --no-project --with pytest --with pyyaml python -m pytest scripts`. CI runs the suite on every push and pull request. These are pytest tests, not test scripts. Test scripts are the Lua files under `tests/`, apart from `tests/helpers.lua`.
+`scripts/test_libraries.py` is the pytest suite for the repo check. Each test builds a small repo of its own and runs the check on it. `scripts/test_space.py` covers `scripts/space.py` without a server: how it turns Runtime API responses into passes and failures, and when `publish` writes, leaves a repo copy unchanged or refuses. After changing a script, run `python3 -m pytest scripts`. Where pytest isn't installed, run `uv run --no-project --with pytest --with pyyaml python -m pytest scripts`. CI runs the suite on every push and pull request. These are pytest tests, not test scripts. Test scripts are the Lua files under `tests/`, apart from `tests/helpers.lua`.
 
 ## Test scripts
 
