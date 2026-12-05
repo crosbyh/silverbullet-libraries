@@ -41,7 +41,7 @@ end
 expect("every face's file exists in the space", missing, {})
 
 expect("the licence exists in the space",
-  space.fileExists("Library/crosbyh/Fonts/IosevkaTerm/LICENSE.md"),
+  space.fileExists("Library/crosbyh/Fonts/IosevkaTerm/LICENSE.txt"),
   true)
 
 return "Fonts/IosevkaTerm: " .. passed .. " expectations pass"

@@ -7,7 +7,7 @@ files:
 - IosevkaTerm/IosevkaTerm-Bold.woff2
 - IosevkaTerm/IosevkaTerm-Italic.woff2
 - IosevkaTerm/IosevkaTerm-BoldItalic.woff2
-- IosevkaTerm/LICENSE.md
+- IosevkaTerm/LICENSE.txt
 ---
 Iosevka Term is the Term build of [Iosevka](https://github.com/be5invis/Iosevka), a narrow monospace font whose arrows and symbols each fit one character column. Installing this library adds it to the fonts in Configuration → Appearance, to choose as your Editor font, your Code font or both. It doesn't choose a font for you: nothing changes until you pick it. The font files install into your space, so it works offline and loads nothing from elsewhere.
 
@@ -32,10 +32,10 @@ The library registers the font `iosevka-term` with four faces: regular and bold,
 | `IosevkaTerm/IosevkaTerm-Bold.woff2` | 1,151,288 |
 | `IosevkaTerm/IosevkaTerm-Italic.woff2` | 1,265,412 |
 | `IosevkaTerm/IosevkaTerm-BoldItalic.woff2` | 1,270,468 |
-| `IosevkaTerm/LICENSE.md` | 4,493 |
+| `IosevkaTerm/LICENSE.txt` | 4,493 |
 
 * **Source:** the `WOFF2-Unhinted` folder of https://github.com/be5invis/Iosevka/releases/download/v34.9.2/PkgWebFont-Unhinted-IosevkaTerm-34.9.2.zip, an asset of the release at https://github.com/be5invis/Iosevka/releases/tag/v34.9.2
-* **Licence:** Iosevka is licensed under the SIL Open Font License 1.1. The package has no licence file, so `LICENSE.md` is the project's own, from https://github.com/be5invis/Iosevka/blob/v34.9.2/LICENSE.md
+* **Licence:** Iosevka is licensed under the SIL Open Font License 1.1. The package has no licence file, so `LICENSE.txt` is the project's own `LICENSE.md`, from https://github.com/be5invis/Iosevka/blob/v34.9.2/LICENSE.md, renamed so that it doesn't become a page in your space
 
 ```space-lua
 -- boot: true
