@@ -39,8 +39,10 @@ tag.define {
 
 # Styles
 ```space-style
-/* The selectors other than body.crosbyh-wide are SilverBullet's own,
-   checked against SilverBullet 3.0.1 */
+/* Built on SilverBullet's documented --editor-width and its stable
+   selectors #sb-main .cm-editor and .sb-lua-directive-block, checked
+   against SilverBullet 3.0.1. A markdown table has no stable selector, so
+   the table rules also name one internal class, .sb-table-widget. */
 
 /* The text column, and the top bar above it, follow SilverBullet's
    documented --editor-width */
@@ -48,25 +50,26 @@ body.crosbyh-wide {
   --editor-width: var(--crosbyh-wide-width, 1400px);
 }
 
-/* Tables in widgets and query results take their natural width instead of
-   filling the width they're given */
-body.crosbyh-wide #sb-main .cm-editor :is(.sb-table-widget, .sb-lua-directive-block, .sb-markdown-widget) table {
+/* Tables in widgets, query results and markdown take their natural width
+   instead of filling the width they're given.
+   .sb-table-widget, SilverBullet's box around a markdown table, is internal
+   (SilverBullet 3.0.1). No stable selector names a markdown table, and a
+   plain #sb-main .cm-editor table would also widen tables SilverBullet
+   leaves alone, such as those in inline widgets. */
+body.crosbyh-wide #sb-main .cm-editor :is(.sb-lua-directive-block, .sb-table-widget) table {
   width: max-content;
 }
 
-/* A table alone in a widget sits in a box SilverBullet makes at least as
-   wide as the text column (min-width: 100%). Let the box fit the table, at
-   the left of the column. A table wider than the column keeps SilverBullet's
-   centring, and scrolls sideways once it's wider than the window.
-   !important because SilverBullet's selector for query results is more
-   specific than this one. */
-body.crosbyh-wide #sb-main .cm-editor :is(.sb-table-frame, .sb-lua-wrapper) > :is(.sb-table-widget, .sb-lua-directive-block):has(table) {
+/* A markdown table, or a table alone in a widget, sits in a box SilverBullet
+   makes at least as wide as the text column (min-width: 100%). Let the box
+   fit the table, at the left of the column. A table wider than the column
+   keeps SilverBullet's centring, and scrolls sideways once it's wider than
+   the window. A box SilverBullet doesn't widen, such as a widget with text
+   beside its table, keeps its width.
+   .sb-table-widget is internal, as above. !important because SilverBullet's
+   selector for query results is more specific than this one. */
+body.crosbyh-wide #sb-main .cm-editor :is(.sb-lua-directive-block, .sb-table-widget):has(table) {
   min-width: 0 !important;
   margin-right: auto;
-}
-
-/* A markdown table in a list or a quote has no box of its own that scrolls */
-body.crosbyh-wide #sb-main .cm-editor .sb-table-widget {
-  overflow-x: auto;
 }
 ```
