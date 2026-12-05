@@ -14,6 +14,13 @@ uri: github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Breadcrumbs.md
 ```
 
 ```#meta/library/remote
+name: IosevkaTerm
+author: Crosby Hayton
+description: Adds Iosevka Term, a narrow monospace font, to the fonts you can choose in Configuration → Appearance.
+uri: github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Fonts/IosevkaTerm.md
+```
+
+```#meta/library/remote
 name: Timecode
 author: Crosby Hayton
 description: Adds a /tc slash command that inserts the current time as a bold label, for logging when things happen.

@@ -25,6 +25,7 @@ The libraries then appear under **Available**. Click **Install** on the ones you
 | Library | Description | Install URI |
 | --- | --- | --- |
 | [Breadcrumbs](Library/crosbyh/Breadcrumbs.md) | Shows the current page's path as clickable breadcrumbs at the top of every page. | `github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Breadcrumbs.md` |
+| [IosevkaTerm](Library/crosbyh/Fonts/IosevkaTerm.md) | Adds Iosevka Term, a narrow monospace font, to the fonts you can choose in Configuration → Appearance. | `github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Fonts/IosevkaTerm.md` |
 | [Timecode](Library/crosbyh/Timecode.md) | Adds a /tc slash command that inserts the current time as a bold label, for logging when things happen. | `github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Timecode.md` |
 | [Wide Pages](Library/crosbyh/Wide%20Pages.md) | Gives pages tagged #wide a wider text column, with tables at their natural width. | `github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Wide%20Pages.md` |
 <!-- libraries:end -->

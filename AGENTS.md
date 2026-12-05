@@ -21,6 +21,8 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
      mode: push
    ```
 
+   Library files that aren't pages, such as fonts, go into the space with `space.writeFile(path, encoding.base64Decode(b64))`, sent through the Runtime API. Then check that `crypto.sha256(space.readFile(path))` in the runtime equals `sha256sum` of the repo file.
+
    For any behaviour you add or change, add or update the library's test script in git. See [Test scripts](#test-scripts).
 3. Verify until all of these are clean:
    - the `write`/`edit` result reports a reload without errors
@@ -65,6 +67,7 @@ A test script checks one library's behaviour by running in the maintainer's spac
   - view name: `crosbyh.<name>`
   - CSS class or variable: `crosbyh-<feature>`, such as `crosbyh-wide` and `--crosbyh-wide-width`
 - Names people type, such as tags and slash commands, come from the spec and go unprefixed: `#wide`, `/tc`.
+- Entries a library adds under SilverBullet's own keys, such as a tag (`tags.wide`) or a font (`fonts.available.iosevka-term`), use the spec's name unprefixed. The prefix is for keys the library defines itself.
 
 ## Git
 
