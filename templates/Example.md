@@ -54,7 +54,7 @@ command.define {
 
 slashCommand.define {
   name = "stamp",
-  displayName = "Timestamp",
+  displayName = "Date and Time",
   description = "Insert the current date and time",
   icon = "clock",
   run = function()
