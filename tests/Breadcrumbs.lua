@@ -1,5 +1,5 @@
 -- Test script for Library/crosbyh/Breadcrumbs.
--- Send this file to the SilverBullet `lua` tool against the maintainer's space.
+-- Run it with `python3 scripts/space.py test`, or send it unchanged to the `lua` tool.
 -- It only reads: it calls Breadcrumbs' public functions and reads its setting.
 -- A pass returns the pass value; a failure is an assert error naming the expectation.
 

@@ -25,7 +25,7 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
 3. Verify until all of these are clean:
    - the `write`/`edit` result reports a reload without errors
    - `space.lint("Library/crosbyh/<Name>")` returns `[]`
-   - the library's test script, `tests/<Name>.lua`, returns its pass value
+   - the library's test script, `tests/<Name>.lua`, passes: `python3 scripts/space.py test "<Name>"`
    - a `screenshot` of a page that uses the library shows it working. For a change to how pages look, follow `docs/agents/visual-checks.md`.
 
    Take screenshots one at a time. The runtime is shared, so parallel screenshots race each other.
@@ -37,7 +37,7 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
 
 ## Changing the scripts
 
-`scripts/test_libraries.py` is the pytest suite for the repo check. Each test builds a small repo of its own and runs the check on it. After changing a script, run `python3 -m pytest scripts`. Where pytest isn't installed, run `uv run --no-project --with pytest --with pyyaml python -m pytest scripts`. CI runs the suite on every push and pull request. These are pytest tests, not test scripts. Test scripts are the Lua files under `tests/`.
+`scripts/test_libraries.py` is the pytest suite for the repo check. Each test builds a small repo of its own and runs the check on it. `scripts/test_space.py` covers how `scripts/space.py` turns Runtime API responses into passes and failures, without a server. After changing a script, run `python3 -m pytest scripts`. Where pytest isn't installed, run `uv run --no-project --with pytest --with pyyaml python -m pytest scripts`. CI runs the suite on every push and pull request. These are pytest tests, not test scripts. Test scripts are the Lua files under `tests/`.
 
 ## Test scripts
 
@@ -46,11 +46,13 @@ A test script checks one library's behaviour by running in the maintainer's spac
 - **Where:** `tests/<Name>.lua`, where `<Name>` is the library's page name below `Library/crosbyh/`. For example, `tests/Breadcrumbs.lua` tests `Library/crosbyh/Breadcrumbs`. Test scripts live only in git. They aren't published or installed.
 - **Read-only:** a test script calls the library's public functions in its `crosbyh<Name>` table and reads what the library registered, such as its config keys, commands or tags. It never writes pages, changes configuration or calls external services, so running one leaves the space as it was.
 - **Format:** copy `tests/Breadcrumbs.lua`, helpers included. Each script is sent on its own, so each one carries its own copy. Review checks test scripts against the rules in `CODING_STANDARDS.md`.
-- **Run:** send the file's contents, unchanged, as the `code` of the `lua` tool with `space: "Crosmos"`. It tests the library code loaded in the space, which is the dev copy, so run it after your change is in the space.
-  - **Pass:** the result is the pass value, for example `{"result":"Breadcrumbs: 5 expectations pass"}`.
-  - **Failure:** an error names the broken expectation, for example `Lua error: Assertion failed: a nested page name gives one prefix per level, in order: got {…}, expected {…}`. The tool adds an "As an expression it failed with" line, which you can ignore.
-  - Any other Lua error also counts as a failure, either in the test script or in the library.
-- **Not in CI:** CI has no SilverBullet runtime, so a test script runs only when an agent sends it.
+- **Run:** `python3 scripts/space.py test` runs every test script, and `python3 scripts/space.py test "Wide Pages"` runs the named ones. It sends each file unchanged to the maintainer's space through SilverBullet's Runtime API. It tests the library code loaded in the space, which is the dev copy, so run it after your change is in the space.
+  - **Setup:** set `SB_URL` to the maintainer's space URL, path included. The `silverbullet` skill names it. The token comes from `SB_TOKEN`, or else from `~/.netrc`, as the password for the URL's host. Never commit either.
+  - **Pass:** the line starts `ok` and shows the pass value, for example `ok    Breadcrumbs: 5 expectations pass`.
+  - **Failure:** the line starts `FAIL` and names the test script. A failed expectation shows its assert error, for example `FAIL  Breadcrumbs: Assertion failed: a nested page name gives one prefix per level, in order: got {…}, expected {…}`. Any other Lua error, either in the test script or in the library, also counts as a failure, and so does an HTTP or sign-in error, such as `HTTP 401: Unauthorized`. A script that returns no pass value fails too.
+  - It exits 1 if any test script fails, or 2 if it can't start, such as when `SB_URL` or the token is missing.
+  - **Without a token:** send the file's contents, unchanged, as the `code` of the `lua` tool with `space: "Crosmos"`. A pass is the pass value, for example `{"result":"Breadcrumbs: 5 expectations pass"}`. A failure is an error such as `Lua error: Assertion failed: …`, followed by an "As an expression it failed with" line, which you can ignore.
+- **Not in CI:** CI has no SilverBullet runtime, so a test script runs only when an agent runs it.
 
 ## SilverBullet 3 rules that break older code
 

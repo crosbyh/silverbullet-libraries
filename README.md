@@ -43,7 +43,9 @@ templates/Example.md             a starting point for new libraries (not publish
 tests/<Name>.lua                 a library's test script, which agents run against your space (CI doesn't)
 repository.json                  repo, branch, namespace and author for the generator
 scripts/libraries.py             `check` and `build`
+scripts/space.py                 `test`: runs the test scripts against your space (needs SB_URL and a token)
 scripts/test_libraries.py        pytest tests for `check`, which CI runs
+scripts/test_space.py            pytest tests for how `test` reads the space's responses, which CI runs
 ```
 
 Repo paths match space paths. The page `Library/crosbyh/Breadcrumbs` is stored as `Library/crosbyh/Breadcrumbs.md` and installs to the same page in other spaces.
@@ -99,7 +101,7 @@ Edit the page in your space and run `Share: Page` again (Ctrl/Cmd-P). People who
 
 It warns about these: a missing `description`, an unquoted frontmatter value that YAML cuts short at ` #`, leftover `share.*` keys, boot-time calls without `-- boot: true`, and files that no library ships.
 
-The check has its own tests: `python3 -m pytest scripts` (needs pytest and PyYAML), which CI runs too.
+The check and the test-script runner have their own tests: `python3 -m pytest scripts` (needs pytest and PyYAML), which CI runs too.
 
 ### Test an install
 

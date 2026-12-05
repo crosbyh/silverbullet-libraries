@@ -1,5 +1,5 @@
 -- Test script for Library/crosbyh/Timecode.
--- Send this file to the SilverBullet `lua` tool against the maintainer's space.
+-- Run it with `python3 scripts/space.py test`, or send it unchanged to the `lua` tool.
 -- It only reads: it calls Timecode's public function for fixed local times.
 -- A pass returns the pass value; a failure is an assert error naming the expectation.
 

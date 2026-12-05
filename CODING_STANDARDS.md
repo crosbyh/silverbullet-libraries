@@ -9,7 +9,7 @@ What review checks, on top of `AGENTS.md` (workflow and naming) and `GLOSSARY.md
 - **Literal expected values:** expected values are written out, like `{"Journal", "Journal/Daily"}`, independent of how the library computes them. The exception is a setting the user can change: the test reads it with `config.get` and builds the literal around it, as the home-link check in `tests/Breadcrumbs.lua` does.
 - **Failures show the actual value:** an "includes" check passes the found value or the whole list, as `find` in `tests/Wide Pages.lua` does, so a failure prints what was there.
 - **Pass value last:** the script ends with `return "<Name>: " .. passed .. " expectations pass"`.
-- **Re-run it:** send the changed library's test script to the `lua` tool yourself and compare the result with what the implementer reported. Without the SilverBullet tools, report the result as unverified.
+- **Re-run it:** run the changed library's test script yourself with `python3 scripts/space.py test "<Name>"`, or through the `lua` tool when there's no token, and compare the result with what the implementer reported. With neither, report the result as unverified.
 
 ## Library pages
 
