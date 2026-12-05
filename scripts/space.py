@@ -5,8 +5,10 @@
     python3 scripts/space.py test "Wide Pages"    # run the named ones
 
 Each test script, tests/<Name>.lua, is sent unchanged to the space's Runtime
-API and runs there. It prints each pass value or failure, and exits 1 if any
-test script fails, 2 if it can't start.
+API, after the shared helpers in tests/helpers.lua, and runs there. <Name> is
+the library's page name below Library/<namespace>/, such as Fonts/IosevkaTerm.
+It prints each pass value or failure, and exits 1 if any test script fails, 2
+if it can't start.
 
 The space comes from the environment: SB_URL is its URL, path included (such
 as https://notes.example.com/myspace), and SB_TOKEN an API token for it.
@@ -29,6 +31,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
+HELPERS = TESTS / "helpers.lua"
 HTML_TITLE = re.compile(r"<title>(.*?)</title>", re.I | re.S)
 # Seconds to wait for a response. The server gives a script 30 by default,
 # after waiting up to 5 for its index to catch up.
@@ -125,7 +128,7 @@ def space_from_environment():
 
 
 def run_script(space, code):
-    """The Outcome of running `code`, a test script's bytes, in the space."""
+    """The Outcome of running `code`, the helpers and a test script as bytes, in the space."""
     request = urllib.request.Request(
         f"{space.url}/.runtime/lua_script",
         data=code,
@@ -151,7 +154,11 @@ def run_script(space, code):
 
 def find_test_scripts(names):
     """{name: path} of the named test scripts, or of all of them."""
-    available = {path.stem: path for path in sorted(TESTS.glob("*.lua"))}
+    available = {
+        path.relative_to(TESTS).with_suffix("").as_posix(): path
+        for path in sorted(TESTS.rglob("*.lua"))
+        if path != HELPERS
+    }
     if not available:
         raise CantStart(f"no test scripts in {TESTS.relative_to(ROOT)}/")
     missing = [name for name in names if name not in available]
@@ -166,9 +173,10 @@ def find_test_scripts(names):
 def run_tests(names):
     scripts = find_test_scripts(names)
     space = space_from_environment()
+    helpers = HELPERS.read_bytes()
     failed = 0
     for name, path in scripts.items():
-        ran = run_script(space, path.read_bytes())
+        ran = run_script(space, helpers + b"\n" + path.read_bytes())
         if ran.passed:
             print(f"ok    {ran.message}")
         else:

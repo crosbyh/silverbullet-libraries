@@ -41,6 +41,7 @@ Library/crosbyh/<Name>/...       extra files that a library lists under `files`
 Library/Repository/crosbyh.md    the repository page (generated: don't edit it)
 templates/Example.md             a starting point for new libraries (not published)
 tests/<Name>.lua                 a library's test script, which agents run against your space (CI doesn't)
+tests/helpers.lua                helpers sent ahead of every test script
 repository.json                  repo, branch, namespace and author for the generator
 scripts/libraries.py             `check` and `build`
 scripts/space.py                 `test`: runs the test scripts against your space (needs SB_URL and a token)
