@@ -13,6 +13,6 @@ What review checks, on top of `AGENTS.md` (workflow and naming) and `GLOSSARY.md
 
 ## Library pages
 
-- **Description:** one sentence saying what the library does ("Shows…", "Adds…", "Gives…"). A value containing ` #` is quoted, because YAML reads the rest of it as a comment.
+- **Description:** one sentence saying what the library does ("Shows…", "Adds…", "Gives…").
 - **Sections:** an opening paragraph, then `# Installation` and `# Usage`, then whichever of `# Configuration`, `# Implementation` and `# Styles` the library has, in that order.
 - **Selectors:** styles build on SilverBullet's documented variables first, then on the selectors it keeps stable (see `AGENTS.md` step 1 for where they're listed). A comment names any other SilverBullet class a style uses, with the SilverBullet version it was checked against.

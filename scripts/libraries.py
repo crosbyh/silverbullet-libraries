@@ -29,6 +29,7 @@ FRONTMATTER = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.S)
 SPACE_LUA = re.compile(r"^```space-lua[^\n]*\n(.*?)^```", re.S | re.M)
 NEEDS_BOOT = re.compile(r"\b(tag\.define|config\.set|config\.define)\b")
 HAS_BOOT = re.compile(r"^\s*--\s*boot:\s*true\s*$", re.M)
+TRAILING_COMMENT = re.compile(r"[ \t]+#")
 
 
 def uri_for(path):
@@ -47,18 +48,40 @@ def own_repo_path(uri):
 
 
 def read_page(path):
-    """(frontmatter, body, error) of a Markdown file."""
+    """(frontmatter, its YAML text, body, error) of a Markdown file."""
     text = (ROOT / path).read_text(encoding="utf-8")
     m = FRONTMATTER.match(text)
     if not m:
-        return {}, text, None
+        return {}, "", text, None
     try:
         fm = yaml.safe_load(m.group(1)) or {}
     except yaml.YAMLError as e:
-        return {}, text, f"frontmatter is not valid YAML: {e}"
+        return {}, "", text, f"frontmatter is not valid YAML: {e}"
     if not isinstance(fm, dict):
-        return {}, text, "frontmatter is not a mapping"
-    return fm, text[m.end():], None
+        return {}, "", text, "frontmatter is not a mapping"
+    return fm, m.group(1), text[m.end():], None
+
+
+def keys_cut_short(fm_text):
+    """Keys whose unquoted value YAML cuts short at a ` #` on the same line.
+
+    A key inside a nested mapping is dotted (`settings.width`); an item in a
+    list is named by the list's key.
+    """
+    keys = []
+
+    def walk(node, key):
+        if isinstance(node, yaml.MappingNode):
+            for k, v in node.value:
+                walk(v, f"{key}.{k.value}" if key else k.value)
+        elif isinstance(node, yaml.SequenceNode):
+            for item in node.value:
+                walk(item, key)
+        elif node.style is None and TRAILING_COMMENT.match(fm_text, node.end_mark.index):
+            keys.append(key)
+
+    walk(yaml.compose(fm_text, Loader=yaml.SafeLoader), "")
+    return keys
 
 
 def tags_of(fm):
@@ -92,12 +115,12 @@ def load_libraries(errors):
     for path in repo_files(NAMESPACE_DIR):
         if not path.endswith(".md"):
             continue
-        fm, body, error = read_page(path)
+        fm, fm_text, body, error = read_page(path)
         if error:
             errors.append(f"{path}: {error}")
             continue
         if "meta/library" in tags_of(fm):
-            libraries.append({"path": path, "fm": fm, "body": body})
+            libraries.append({"path": path, "fm": fm, "fm_text": fm_text, "body": body})
     return libraries
 
 
@@ -171,6 +194,11 @@ def check_library(library, errors, warnings, distributed):
         )
     if not fm.get("description"):
         warnings.append(f"{path}: no `description`, so the Library Manager shows none")
+    for key in keys_cut_short(library["fm_text"]):
+        warnings.append(
+            f"{path}: YAML cuts `{key}` short at ` #` and reads the rest of the line "
+            "as a comment, so quote the value or move the comment to its own line"
+        )
     if any(k == "share" or str(k).startswith("share.") for k in fm):
         warnings.append(
             f"{path}: has share.* keys. Share: Page strips them, so this page was "

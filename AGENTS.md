@@ -35,6 +35,10 @@ You need a SilverBullet 3 runtime: the SilverBullet MCP server's `lua`, `write`,
    - Check that `crypto.sha256` of that text in the runtime equals `sha256sum` of the file.
 5. Run `git pull --rebase`, `python3 scripts/libraries.py build`, then `python3 scripts/libraries.py check`. Commit and push once `check` reports zero errors.
 
+## Changing the scripts
+
+`scripts/test_libraries.py` is the pytest suite for the repo check. Each test builds a small repo of its own and runs the check on it. After changing a script, run `python3 -m pytest scripts`. Where pytest isn't installed, run `uv run --no-project --with pytest --with pyyaml python -m pytest scripts`. CI runs the suite on every push and pull request. These are pytest tests, not test scripts. Test scripts are the Lua files under `tests/`.
+
 ## Test scripts
 
 A test script checks one library's behaviour by running in the maintainer's space. Every library with testable behaviour gets one.
