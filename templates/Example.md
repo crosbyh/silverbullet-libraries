@@ -3,7 +3,7 @@ name: Library/crosbyh/Example
 tags: meta/library
 description: A starting point for new libraries, with one setting, one command, one slash command and a style.
 ---
-A template library from [crosbyh/silverbullet-libraries](https://github.com/crosbyh/silverbullet-libraries). It isn't published: to start a new library, paste this into a new page at `Library/crosbyh/<Name>` in your space, set `name` in the frontmatter to that page name, and replace everything below.
+A template library from [crosbyh/silverbullet-libraries](https://github.com/crosbyh/silverbullet-libraries). It isn't listed in the repository page: to start a new library, copy this file to `Library/crosbyh/<Name>.md`, set `name` in the frontmatter to `Library/crosbyh/<Name>`, and replace everything below.
 
 # Installation
 Run `Library: Install` and paste this URI:

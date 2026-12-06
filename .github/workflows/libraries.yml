@@ -21,7 +21,7 @@ jobs:
           python-version: "3.13"
       - run: pip install pyyaml
 
-      # Share: Page commits library pages straight to main; keep the
+      # Library pages are pushed straight to main; keep the
       # repository page and README table in step with them
       - name: Regenerate repository page and README
         if: github.event_name == 'push'

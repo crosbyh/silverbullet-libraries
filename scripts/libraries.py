@@ -47,6 +47,11 @@ def own_repo_path(uri):
     return None
 
 
+def outside_folder(entry):
+    """Whether a `files` entry would leave its library page's folder."""
+    return entry.startswith("/") or ".." in PurePosixPath(entry).parts
+
+
 def read_page(path):
     """(frontmatter, its YAML text, body, error) of a Markdown file."""
     text = (ROOT / path).read_text(encoding="utf-8")
@@ -201,13 +206,12 @@ def check_library(library, errors, warnings, distributed):
         )
     if any(k == "share" or str(k).startswith("share.") for k in fm):
         warnings.append(
-            f"{path}: has share.* keys. Share: Page strips them, so this page was "
-            "probably copied by hand from a space"
+            f"{path}: has share.* keys, which an install adds, so this page was "
+            "probably copied from a space"
         )
 
     for f in string_list(fm, "files", errors, path):
-        parts = PurePosixPath(f).parts
-        if f.startswith("/") or ".." in parts:
+        if outside_folder(f):
             errors.append(f"{path}: files entry {f!r} must be relative and stay in {directory}/")
             continue
         target = posixpath.join(directory, f)

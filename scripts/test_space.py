@@ -3,16 +3,25 @@
     python3 -m pytest scripts
 
 The Runtime API responses are the ones SilverBullet 3.0.1 sends, written
-out. The publish tests hand over what the space returns for a dev copy:
-its `share.mode`, its publish text and that text's sha256.
+out. The load tests build a small repo of their own, and hand over what the
+space reports: `share.status` of the page there, and the sha256s it wrote.
 """
 
 import json
-import os
 
 import pytest
 
-from space import Prepared, Refused, SpaceError, outcome, write_published
+from space import (
+    CantStart,
+    Existing,
+    Refused,
+    SpaceError,
+    Upload,
+    check_loaded,
+    check_replaceable,
+    library_upload,
+    outcome,
+)
 
 
 def test_a_pass_value_is_a_pass_showing_it():
@@ -95,72 +104,195 @@ def test_a_script_that_returns_no_pass_value_is_a_failure():
     assert result.message == "returned null, not a pass value"
 
 
-PAGE = "Library/example/Wide Pages"
-PUBLISH_TEXT = (
-    "---\nname: Library/example/Wide Pages\ntags: meta/library\n---\n"
-    "Gives pages tagged #wide a wider column, café-style.  \n"
+LOADED_PAGE = "Library/crosbyh/Wide Pages"
+INSTALL_URI = "github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Wide%20Pages.md"
+
+
+@pytest.mark.parametrize(
+    "existing",
+    [
+        Existing(exists=False),
+        Existing(exists=True, uri=INSTALL_URI, mode="pull", state="unchanged"),
+    ],
+    ids=["no page there", "unedited install from this repo"],
 )
-PUBLISH_SHA256 = "131b508cf2ebd4ad46452e4e89b0a463662650ecd66fb3f3c432364c46444f8a"
+def test_load_may_write_a_new_page_or_replace_an_unedited_install_from_this_repo(existing):
+    check_replaceable(LOADED_PAGE, existing)
 
 
-def prepared(mode="push", text=PUBLISH_TEXT, sha256=PUBLISH_SHA256):
-    return Prepared.from_result({"mode": mode, "outgoing": text, "sha256": sha256})
-
-
-def test_a_result_without_the_publish_text_is_an_error_naming_what_came_back():
-    with pytest.raises(SpaceError) as error:
-        Prepared.from_result({"mode": "push", "sha256": PUBLISH_SHA256})
-
-    assert str(error.value) == (
-        f'the space returned {{"mode": "push", "sha256": "{PUBLISH_SHA256}"}}, '
-        "not a dev copy's mode, publish text and sha256"
-    )
-
-
-def test_a_push_mode_dev_copy_is_written_byte_for_byte_reporting_its_sha256(tmp_path):
-    message = write_published(tmp_path, PAGE, prepared())
-
-    assert (tmp_path / "Library/example/Wide Pages.md").read_bytes() == PUBLISH_TEXT.encode()
-    assert message == f"wrote Library/example/Wide Pages.md: sha256 {PUBLISH_SHA256} matches the dev copy"
-
-
-def test_an_unchanged_library_leaves_its_repo_copy_untouched(tmp_path):
-    copy = tmp_path / "Library/example/Wide Pages.md"
-    copy.parent.mkdir(parents=True)
-    copy.write_bytes(PUBLISH_TEXT.encode())
-    os.utime(copy, (1_000_000_000, 1_000_000_000))
-
-    message = write_published(tmp_path, PAGE, prepared())
-
-    assert copy.stat().st_mtime == 1_000_000_000
-    assert message == (
-        f"Library/example/Wide Pages.md is unchanged: sha256 {PUBLISH_SHA256} matches the dev copy"
-    )
-
-
-def test_a_pull_mode_dev_copy_is_refused_writing_nothing(tmp_path):
-    copy = tmp_path / "Library/example/Wide Pages.md"
-    copy.parent.mkdir(parents=True)
-    copy.write_text("The repo copy as it was.\n")
+def test_load_refuses_to_replace_an_install_edited_in_the_space():
+    edited = Existing(exists=True, uri=INSTALL_URI, mode="pull", state="localChanged")
 
     with pytest.raises(Refused) as refusal:
-        write_published(tmp_path, PAGE, prepared(mode="pull", text="The installed page.\n"))
+        check_replaceable(LOADED_PAGE, edited)
 
-    assert copy.read_text() == "The repo copy as it was.\n"
     assert str(refusal.value) == (
-        "Library/example/Wide Pages is in pull mode in the space, so the Library "
-        "Manager installed it over the dev copy. Wrote nothing: stop and tell the maintainer."
+        "Library/crosbyh/Wide Pages was edited in the space after it was installed or "
+        "loaded: its share.hash doesn't match its text. Wrote nothing: stop and tell the "
+        "maintainer, so those edits aren't lost."
     )
 
 
-def test_publish_text_that_doesnt_match_the_spaces_sha256_is_refused_writing_nothing(tmp_path):
+PUSH_URI = "https://github.com/crosbyh/silverbullet-libraries/blob/main/Library/crosbyh/Wide Pages.md"
+PINNED_URI = "github:crosbyh/silverbullet-libraries@v1/Library/crosbyh/Wide%20Pages.md"
+OTHER_URI = "github:someone/libraries@main/Library/crosbyh/Wide%20Pages.md"
+
+
+@pytest.mark.parametrize(
+    "existing, share",
+    [
+        (Existing(True, PUSH_URI, "push", "unchecked"), f"share.uri {PUSH_URI}, share.mode push"),
+        (Existing(True, PINNED_URI, "pull", "unchanged"), f"share.uri {PINNED_URI}, share.mode pull"),
+        (Existing(True, OTHER_URI, "pull", "unchanged"), f"share.uri {OTHER_URI}, share.mode pull"),
+        (Existing(True, INSTALL_URI, "pull", "unknown"), f"share.uri {INSTALL_URI}, share.mode pull, no share.hash"),
+        (Existing(True), "share.uri none, share.mode none"),
+    ],
+    ids=[
+        "page shared in push mode",
+        "install from another ref",
+        "another repo's install",
+        "no share.hash",
+        "no share settings",
+    ],
+)
+def test_load_refuses_to_replace_a_page_that_isnt_an_installed_copy_from_this_repo(existing, share):
+    with pytest.raises(Refused) as refusal:
+        check_replaceable(LOADED_PAGE, existing)
+
+    assert str(refusal.value) == (
+        f"Library/crosbyh/Wide Pages in the space isn't an installed copy from this repo ({share}). "
+        "Wrote nothing: stop and tell the maintainer."
+    )
+
+
+FONT_PAGE_TEXT = (
+    "---\nname: Library/crosbyh/Fonts/Mono Sans\ntags: meta/library\nfiles:\n"
+    "- Mono Sans/MonoSans-Regular.woff2\n- Mono Sans/LICENSE.txt\n---\nA font.\r\n"
+)
+
+
+def font_library(root, text=FONT_PAGE_TEXT, files=("MonoSans-Regular.woff2", "LICENSE.txt")):
+    page = root / "Library/crosbyh/Fonts/Mono Sans.md"
+    (root / "Library/crosbyh/Fonts/Mono Sans").mkdir(parents=True)
+    page.write_bytes(text.encode())
+    for name in files:
+        (root / "Library/crosbyh/Fonts/Mono Sans" / name).write_bytes(f"bytes of {name}".encode())
+
+
+def test_load_sends_the_page_and_each_file_it_lists_to_the_same_path_in_the_space(tmp_path):
+    font_library(tmp_path)
+
+    upload = library_upload(tmp_path, "Fonts/Mono Sans")
+
+    assert upload == Upload(
+        page="Library/crosbyh/Fonts/Mono Sans",
+        uri="github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Fonts/Mono%20Sans.md",
+        text=FONT_PAGE_TEXT,
+        files={
+            "Library/crosbyh/Fonts/Mono Sans/MonoSans-Regular.woff2": b"bytes of MonoSans-Regular.woff2",
+            "Library/crosbyh/Fonts/Mono Sans/LICENSE.txt": b"bytes of LICENSE.txt",
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "name, text, files, message",
+    [
+        ("Fonts/Mono", FONT_PAGE_TEXT, (), "there's no library page Library/crosbyh/Fonts/Mono.md in the repo"),
+        (
+            "Fonts/Mono Sans",
+            "---\nname: x\nfiles: Mono Sans/LICENSE.txt\n---\n",
+            (),
+            "Library/crosbyh/Fonts/Mono Sans.md: `files` isn't a list of paths. "
+            "Run python3 scripts/libraries.py check",
+        ),
+        (
+            "Fonts/Mono Sans",
+            FONT_PAGE_TEXT,
+            ("MonoSans-Regular.woff2",),
+            "Library/crosbyh/Fonts/Mono Sans.md lists Mono Sans/LICENSE.txt, but the repo has "
+            "no Library/crosbyh/Fonts/Mono Sans/LICENSE.txt",
+        ),
+        (
+            "Fonts/Mono Sans",
+            "---\nname: x\nfiles:\n- ../Breadcrumbs.md\n---\n",
+            (),
+            "Library/crosbyh/Fonts/Mono Sans.md lists ../Breadcrumbs.md, which is outside "
+            "Library/crosbyh/Fonts/",
+        ),
+    ],
+    ids=["no such page", "files not a list", "listed file missing", "file outside the folder"],
+)
+def test_load_cant_start_when_the_repo_doesnt_hold_the_library_as_its_page_says(
+    tmp_path, name, text, files, message
+):
+    font_library(tmp_path, text, files)
+
+    with pytest.raises(CantStart) as error:
+        library_upload(tmp_path, name)
+
+    assert str(error.value) == message
+
+
+LOADED = Upload(
+    page="Library/crosbyh/Fonts/Mono Sans",
+    uri="github:crosbyh/silverbullet-libraries@main/Library/crosbyh/Fonts/Mono%20Sans.md",
+    text="A page.\n",
+    files={"Library/crosbyh/Fonts/Mono Sans/LICENSE.txt": b"bytes of LICENSE.txt"},
+)
+PAGE_SHA256 = "111f3632cf9996617cbe45c3df057b07f5b830a14efae2c335a5811e5d70830f"
+FILE_SHA256 = "eb595fc3f28308b3a81ee4a34d1a7f6849bfb196489d13739b344dfbdb28f92f"
+
+
+def test_a_load_whose_sha256s_match_the_repo_reports_what_it_loaded():
+    message = check_loaded(LOADED, [PAGE_SHA256, FILE_SHA256])
+
+    assert message == (
+        "loaded Library/crosbyh/Fonts/Mono Sans and 1 file: the space has the repo's bytes, by sha256"
+    )
+
+
+def test_a_load_whose_sha256s_dont_match_the_repo_is_an_error_naming_the_file():
     wrong = "0" * 64
 
-    with pytest.raises(Refused) as refusal:
-        write_published(tmp_path, PAGE, prepared(sha256=wrong))
+    with pytest.raises(SpaceError) as error:
+        check_loaded(LOADED, [PAGE_SHA256, wrong])
 
-    assert not (tmp_path / "Library/example/Wide Pages.md").exists()
-    assert str(refusal.value) == (
-        f"the publish text's sha256 here is {PUBLISH_SHA256}, but the space's is "
-        f"{wrong}. Wrote nothing."
+    assert str(error.value) == (
+        f"after loading, the space's Library/crosbyh/Fonts/Mono Sans/LICENSE.txt has sha256 "
+        f"{wrong}, but the repo's has {FILE_SHA256}"
+    )
+
+
+def test_a_load_result_without_a_sha256_per_file_is_an_error_naming_what_came_back():
+    with pytest.raises(SpaceError) as error:
+        check_loaded(LOADED, [PAGE_SHA256])
+
+    assert str(error.value) == (
+        f'the space returned ["{PAGE_SHA256}"], not the sha256s of the page and 1 file it wrote'
+    )
+
+
+@pytest.mark.parametrize(
+    "result, existing",
+    [
+        ({"exists": False}, Existing(False)),
+        ({"exists": True}, Existing(True)),
+        (
+            {"exists": True, "uri": INSTALL_URI, "mode": "pull", "state": "unchanged"},
+            Existing(True, INSTALL_URI, "pull", "unchanged"),
+        ),
+    ],
+    ids=["no page", "page without share settings", "install"],
+)
+def test_the_spaces_report_of_its_page_leaves_out_what_the_page_doesnt_have(result, existing):
+    assert Existing.from_result(result) == existing
+
+
+def test_a_report_that_doesnt_say_whether_the_page_exists_is_an_error_naming_what_came_back():
+    with pytest.raises(SpaceError) as error:
+        Existing.from_result({"uri": INSTALL_URI})
+
+    assert str(error.value) == (
+        f'the space returned {{"uri": "{INSTALL_URI}"}}, not what it has at the page'
     )

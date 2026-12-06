@@ -1,6 +1,6 @@
 # SilverBullet libraries
 
-SilverBullet libraries by Crosby Hayton, written in one SilverBullet space and installed by anyone into theirs.
+SilverBullet libraries by Crosby Hayton, written in this repo and installed by anyone into their SilverBullet space, the maintainer included.
 
 ## Language
 
@@ -23,21 +23,21 @@ _Avoid_: repository (on its own; "repo" means the git repo)
 **Install**:
 Add a library to a space through the Library Manager.
 
+**Update**:
+Replace a space's installed copy of a library with the repo's current version, through the Library Manager.
+
+**Installed copy**:
+A library's page and files in a space, put there by an install, an update or a load. It follows the repo: changes to a library are made in the repo.
+_Avoid_: dev copy, local copy
+
 ### Authoring
 
 **Maintainer's space**:
-Crosmos, the SilverBullet space where libraries are written and tested.
+Crosmos, the maintainer's own SilverBullet space, where a change to a library is tried and tested before it's pushed. Its libraries are installed copies, as in anyone else's space.
 
-**Dev copy**:
-A library's page in the maintainer's space; the source of truth for that library.
-_Avoid_: original, master copy
-
-**Publish**:
-Send a dev copy to the repo, replacing the repo's copy of that library.
-_Avoid_: share, deploy, release
-
-**Publish text**:
-What a publish of a dev copy sends: the page as `Share: Page` would push it, which becomes the repo's copy byte for byte.
+**Load**:
+Put a library from a checkout of the repo into the maintainer's space as an installed copy, to try a change before it's pushed.
+_Avoid_: publish, deploy, sync
 
 **Port**:
 A library rewritten from a SilverBullet v2 customization.

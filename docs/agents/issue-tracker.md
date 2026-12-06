@@ -10,7 +10,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
-- **Close from a commit**: work lands straight on `main` (`Share: Page` and CI commit there too), so put `Closes #<n>` in the commit message that finishes a ticket.
+- **Close from a commit**: work lands straight on `main` (CI commits there too), so put `Closes #<n>` in the commit message that finishes a ticket.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
